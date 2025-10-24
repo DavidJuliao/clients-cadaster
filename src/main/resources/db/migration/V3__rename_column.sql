@@ -1,0 +1,1 @@
+ALTER TABLE client RENAME dateOfBirth TO date_of_birth;
