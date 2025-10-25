@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,10 +18,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.clients_cadaster.utils.MessageUtils.CONTENT_NOT_FOUND;
+import static com.clients_cadaster.utils.MessageUtils.INTERNAL_ERROR;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
@@ -81,7 +83,7 @@ public class GlobalExceptionHandler {
                 .stream()
                 .map(error -> {
                     if (error instanceof FieldError fieldError) {
-                        return String.format("Atributo [%s]: %s", fieldError.getField(), error.getDefaultMessage());
+                        return String.format("Attribute [%s]: %s", fieldError.getField(), error.getDefaultMessage());
                     }
                     return error.getDefaultMessage();
                 })
@@ -114,6 +116,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(errorResponse);
     }
 
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticationException(
+            AuthenticationException ex,
+            HttpServletRequest request ) {
+        var status = HttpStatus.UNAUTHORIZED;
+        ErrorResponse errorResponse = new ErrorResponse(
+                LocalDateTime.now(),
+                status.value(),
+                "User not Authorized",
+                List.of(ex.getMessage()),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(status).body(errorResponse);
+    }
+
     @ExceptionHandler(ResourceWithoutContentException.class)
     public ResponseEntity<ErrorResponse> handleResourceWithoutContentException(
             ResourceWithoutContentException ex,
@@ -122,7 +140,7 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(
                 LocalDateTime.now(),
                 status.value(),
-                "Conteudo não encontrado",
+                CONTENT_NOT_FOUND,
                 new ArrayList<>(),
                 request.getRequestURI()
         );
@@ -136,7 +154,7 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "Erro interno no servidor",
+                INTERNAL_ERROR,
                 List.of(ex.getMessage()),
                 request.getRequestURI()
         );

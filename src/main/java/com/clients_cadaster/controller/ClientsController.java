@@ -38,5 +38,4 @@ public class ClientsController {
     public Page<ClientDto> findAll(Pageable page){
         return clientService.findAll(page);
     }
-
 }
